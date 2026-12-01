@@ -3,6 +3,7 @@ import type { JogadorNoCampo } from '@/components/FootballPitch/FootballPitch.ty
 import { Intro } from '@/components/Intro/Intro';
 import { escalacaoExemplo } from '@/data/escalacao-exemplo';
 import { partidasExemplo } from '@/data/partidas-exemplo';
+import { RankingPanel } from '@/components/RankingPanel/RankingPanel';
 
 const posicoesExemplo: JogadorNoCampo[] = [
   { id: 'atacante', nome: 'Atacante', x: 50, y: 15 },
@@ -87,6 +88,7 @@ export default function Home() {
           })}
         </ul>
       </section>
+          <RankingPanel />
     </main>
   );
 }

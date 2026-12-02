@@ -41,18 +41,26 @@ function lerIds(valor: string): string[] {
     }
 }
 
-export function TopTres({ candidatos, rodada, posicao }: TopTresProps) {
-    const chave = `radar-da-rodada:top3:${rodada}:${posicao}`;
-
+function useIdsSalvos(chave: string): string[] {
     const registro = useSyncExternalStore(
         observarTopTres,
         () => window.localStorage.getItem(chave) ?? '[]',
         () => '[]',
     );
 
-    const selecionados = lerIds(registro).filter((id) =>
+    return lerIds(registro);
+}
+
+export function TopTres({ candidatos, rodada, posicao }: TopTresProps) {
+    const chave = `radar-da-rodada:top3:${rodada}:${posicao}`;
+
+    const chaveAnterior = `radar-da-rodada:top3:${rodada - 1}:${posicao}`;
+
+    const selecionados = useIdsSalvos(chave).filter((id) =>
         candidatos.some((candidato) => candidato.id === id),
     );
+
+    const idsAnteriores = useIdsSalvos(chaveAnterior);
 
     function salvar(ids: string[]) {
         window.localStorage.setItem(chave, JSON.stringify(ids));
@@ -125,6 +133,36 @@ export function TopTres({ candidatos, rodada, posicao }: TopTresProps) {
                     );
                 })}
             </ol>
+            <h4>Minha seleção da rodada {rodada - 1}</h4>
+
+            {idsAnteriores.length === 0 ? (
+                <p>Nenhuma seleção salva para esta posição na rodada anterior.</p>
+            ) : (
+                <ol>
+                    {idsAnteriores.map((id) => {
+                        const candidato = candidatos.find((item) => item.id === id);
+
+                        return (
+                            <li key={id}>
+                                {candidato ? (
+                                    <>
+                                        {candidato.nome}{' '}
+                                        <button
+                                            type="button"
+                                            onClick={() => adicionar(id)}
+                                            disabled={selecionados.length >= 3 || selecionados.includes(id)}
+                                        >
+                                            Copiar {candidato.nome} para a rodada {rodada}
+                                        </button>
+                                    </>
+                                ) : (
+                                    `${id} (fora da lista atual)`
+                                )}
+                            </li>
+                        );
+                    })}
+                </ol>
+            )}
         </section>
     );
 }

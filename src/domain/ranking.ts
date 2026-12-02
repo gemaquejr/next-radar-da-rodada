@@ -6,6 +6,7 @@ type JogadorParaRanking = {
     id: string;
     nome: string;
     posicao: string;
+    timeId: string;
 };
 
 export function montarRankingPorPosicao(

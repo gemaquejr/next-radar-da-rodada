@@ -5,15 +5,53 @@ import { TopTres } from '@/components/TopTres/TopTres';
 import { partidasExemplo } from '@/data/partidas-exemplo';
 import { pontuacoesExemplo } from '@/data/pontuacoes-exemplo';
 import { montarRankingPorPosicao } from '@/domain/ranking';
+import { identificarMando } from '@/domain/partida';
+import type { Partida } from '@/domain/partida';
+import { calcularMediasDoConfronto } from '@/domain/pontuacao';
 
-// Mova jogadoresExemplo para cá.
 const jogadoresExemplo = [
-    { id: 'bruno', nome: 'Bruno', posicao: 'meia' },
-    { id: 'lucas', nome: 'Lucas', posicao: 'meia' },
-    { id: 'rafael', nome: 'Rafael', posicao: 'meia' },
-    { id: 'goleiro', nome: 'Goleiro', posicao: 'goleiro' },
-    { id: 'andre', nome: 'André', posicao: 'atacante' },
+    { id: 'bruno', nome: 'Bruno', posicao: 'meia', timeId: 'flamengo' },
+    { id: 'lucas', nome: 'Lucas', posicao: 'meia', timeId: 'flamengo' },
+    { id: 'rafael', nome: 'Rafael', posicao: 'meia', timeId: 'flamengo' },
+    { id: 'goleiro', nome: 'Goleiro', posicao: 'goleiro', timeId: 'flamengo' },
+    { id: 'andre', nome: 'André', posicao: 'atacante', timeId: 'gremio' },
 ];
+
+const clubesPorId: Record<string, string> = {
+    flamengo: 'Flamengo',
+    gremio: 'Grêmio',
+    bahia: 'Bahia',
+};
+
+const estadiosPorId: Record<string, string> = {
+    'arena-do-gremio': 'Arena do Grêmio',
+    'allianz-parque': 'Allianz Parque',
+};
+
+function descreverConfronto(partida: Partida, timeId: string): string {
+    const mando = identificarMando(partida, timeId);
+    const adversarioId =
+        mando === 'mandante' ? partida.visitanteId : partida.mandanteId;
+
+    const adversario = clubesPorId[adversarioId] ?? adversarioId;
+    const estadio = estadiosPorId[partida.estadioId] ?? partida.estadioId;
+    const papel = mando === 'mandante' ? 'Mandante' : 'Visitante';
+
+    return `${adversario} · ${papel} · ${estadio}`;
+}
+
+function formatarRecorte({ media, jogos }: { media: number | null; jogos: number }) {
+    if (media === null) {
+        return 'Sem histórico';
+    }
+
+    const valor = media.toLocaleString('pt-BR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    });
+
+    return `${valor} · ${jogos} ${jogos === 1 ? 'jogo' : 'jogos'}`;
+}
 
 export function RankingPanel() {
     const [rodadaAlvo, setRodadaAlvo] = useState(8);
@@ -27,7 +65,6 @@ export function RankingPanel() {
         partidasExemplo,
     );
 
-    // O return com a seção do ranking entra aqui.
     return (
         <section aria-labelledby="titulo-ranking">
             <h2 id="titulo-ranking">Ranking por posição</h2>
@@ -62,23 +99,53 @@ export function RankingPanel() {
                         <th scope="col">Jogador</th>
                         <th scope="col">Média de pontos</th>
                         <th scope="col">Jogos na amostra</th>
+                        <th scope="col">Confronto da rodada</th>
+                        <th scope="col">Mesmo mando</th>
+                        <th scope="col">Mesmo mando no estádio</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {ranking.map((jogador) => (
-                        <tr key={jogador.id}>
-                            <th scope="row">{jogador.nome}</th>
-                            <td>
-                                {jogador.media === null
-                                    ? 'Sem média'
-                                    : jogador.media.toLocaleString('pt-BR', {
-                                        minimumFractionDigits: 1,
-                                        maximumFractionDigits: 1,
-                                    })}
-                            </td>
-                            <td>{jogador.jogos}</td>
-                        </tr>
-                    ))}
+                    {ranking.map((jogador) => {
+                        const confronto = partidasExemplo.find(
+                            (jogo) =>
+                                jogo.rodada === rodadaAlvo &&
+                                identificarMando(jogo, jogador.timeId) !== null,
+                        );
+
+                        const recortes = confronto
+                            ? calcularMediasDoConfronto(
+                                jogador.id,
+                                jogador.timeId,
+                                confronto,
+                                pontuacoesExemplo,
+                                partidasExemplo,
+                            )
+                            : null;
+
+                        return (
+                            <tr key={jogador.id}>
+                                <th scope="row">{jogador.nome}</th>
+                                <td>
+                                    {jogador.media === null
+                                        ? 'Sem média'
+                                        : jogador.media.toLocaleString('pt-BR', {
+                                            minimumFractionDigits: 1,
+                                            maximumFractionDigits: 1,
+                                        })}
+                                </td>
+                                <td>{jogador.jogos}</td>
+                                <td>
+                                    {confronto
+                                        ? descreverConfronto(confronto, jogador.timeId)
+                                        : 'Confronto não cadastrado'}
+                                </td>
+                                <td>{recortes ? formatarRecorte(recortes.mesmoMando) : '—'}</td>
+                                <td>
+                                    {recortes ? formatarRecorte(recortes.mesmoMandoNoEstadio) : '—'}
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
 

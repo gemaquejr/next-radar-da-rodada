@@ -15,4 +15,18 @@ export const partidasExemplo: Partida[] = [
         visitanteId: 'gremio',
         estadioId: 'allianz-parque',
     },
+    {
+        id: 'partida-8-1',
+        rodada: 8,
+        mandanteId: 'gremio',
+        visitanteId: 'flamengo',
+        estadioId: 'arena-do-gremio',
+    },
+    {
+        id: 'partida-9-1',
+        rodada: 9,
+        mandanteId: 'flamengo',
+        visitanteId: 'bahia',
+        estadioId: 'allianz-parque',
+    },
 ];

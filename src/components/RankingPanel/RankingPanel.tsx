@@ -8,6 +8,8 @@ import { montarRankingPorPosicao } from '@/domain/ranking';
 import { identificarMando } from '@/domain/partida';
 import type { Partida } from '@/domain/partida';
 import { calcularMediasDoConfronto } from '@/domain/pontuacao';
+import { precosExemplo } from '@/data/precos-exemplo';
+import { situacoesExemplo } from '@/data/situacoes-exemplo';
 
 const jogadoresExemplo = [
     { id: 'bruno', nome: 'Bruno', posicao: 'meia', timeId: 'flamengo' },
@@ -56,6 +58,7 @@ function formatarRecorte({ media, jogos }: { media: number | null; jogos: number
 export function RankingPanel() {
     const [rodadaAlvo, setRodadaAlvo] = useState(8);
     const [posicao, setPosicao] = useState('meia');
+    const [precoMaximo, setPrecoMaximo] = useState<number | null>(null);
 
     const ranking = montarRankingPorPosicao(
         jogadoresExemplo,
@@ -63,7 +66,32 @@ export function RankingPanel() {
         rodadaAlvo,
         pontuacoesExemplo,
         partidasExemplo,
-    );
+    ).map((jogador) => {
+        const registro = situacoesExemplo.find(
+            (item) => item.jogadorId === jogador.id && item.rodada === rodadaAlvo,
+        );
+
+        return {
+            ...jogador,
+            situacao: registro?.situacao ?? 'Sem informação',
+        };
+    });
+
+    const linhasDaTabela = ranking
+        .map((jogador) => ({
+            jogador,
+            preco: precosExemplo.find(
+                (registro) =>
+                    registro.jogadorId === jogador.id && registro.rodada === rodadaAlvo,
+            ),
+        }))
+        .filter(({ preco }) => {
+            if (precoMaximo === null) {
+                return true;
+            }
+
+            return preco !== undefined && preco.precoEmCentesimos <= precoMaximo;
+        });
 
     return (
         <section aria-labelledby="titulo-ranking">
@@ -92,6 +120,21 @@ export function RankingPanel() {
                 </select>
             </label>
 
+            <label>
+                Preço máximo{' '}
+                <select
+                    value={precoMaximo ?? ''}
+                    onChange={(evento) => {
+                        const valor = evento.target.value;
+                        setPrecoMaximo(valor === '' ? null : Number(valor));
+                    }}
+                >
+                    <option value="">Sem limite</option>
+                    <option value={1000}>C$ 10,00</option>
+                    <option value={1400}>C$ 14,00</option>
+                </select>
+            </label>
+
             <table>
                 <caption>Desempenho antes da rodada {rodadaAlvo}</caption>
                 <thead>
@@ -99,13 +142,14 @@ export function RankingPanel() {
                         <th scope="col">Jogador</th>
                         <th scope="col">Média de pontos</th>
                         <th scope="col">Jogos na amostra</th>
+                        <th scope="col">Preço</th>
                         <th scope="col">Confronto da rodada</th>
                         <th scope="col">Mesmo mando</th>
                         <th scope="col">Mesmo mando no estádio</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {ranking.map((jogador) => {
+                    {linhasDaTabela.map(({ jogador, preco }) => {
                         const confronto = partidasExemplo.find(
                             (jogo) =>
                                 jogo.rodada === rodadaAlvo &&
@@ -134,6 +178,14 @@ export function RankingPanel() {
                                         })}
                                 </td>
                                 <td>{jogador.jogos}</td>
+                                <td>
+                                    {preco
+                                        ? `C$ ${(preco.precoEmCentesimos / 100).toLocaleString('pt-BR', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}`
+                                        : 'Preço indisponível'}
+                                </td>
                                 <td>
                                     {confronto
                                         ? descreverConfronto(confronto, jogador.timeId)

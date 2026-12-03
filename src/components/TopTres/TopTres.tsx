@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 type Candidato = {
     id: string;
     nome: string;
+    situacao: string;
 };
 
 type TopTresProps = {
@@ -113,11 +114,12 @@ export function TopTres({ candidatos, rodada, posicao }: TopTresProps) {
 
             <ol>
                 {selecionados.map((id, indice) => {
-                    const nome = candidatos.find((candidato) => candidato.id === id)?.nome ?? id;
+                    const candidato = candidatos.find((item) => item.id === id);
+                    const nome = candidato?.nome ?? id;
 
                     return (
                         <li key={id}>
-                            {nome}{' '}
+                            {nome} · {candidato?.situacao ?? 'Sem informação'}{' '}
                             <button
                                 type="button"
                                 onClick={() => subir(indice)}
